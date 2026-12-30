@@ -17,7 +17,7 @@ const masDias = (f, n) => new Date(f.getFullYear(), f.getMonth(), f.getDate() + 
 const dos = n => String(n).padStart(2, "0");
 const hora = f => dos(f.getHours()) + ":" + dos(f.getMinutes());
 
-// Al tocar los días se abre la agenda recién leída; al tocar la línea del mes, el Calendario
+// Al tocar el widget se abre la agenda recién leída
 let ABRIR = "scriptable:///run?scriptName=Agenda%20ING";
 try { ABRIR = URLScheme.forRunningScript() || ABRIR; } catch (e) {}
 
@@ -129,7 +129,6 @@ function semana(w, titulo, ini, eventos, base, ancho, alto, reloj) {
   const cab = w.addStack();
   cab.size = new Size(ancho * 5 + 8, reloj ? 22 : 18);
   cab.centerAlignContent();
-  cab.url = "calshow://";
   const a = cab.addText(titulo);
   cab.addSpacer();
   if (reloj) {
