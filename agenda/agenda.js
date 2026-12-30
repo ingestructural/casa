@@ -17,6 +17,10 @@ const masDias = (f, n) => new Date(f.getFullYear(), f.getMonth(), f.getDate() + 
 const dos = n => String(n).padStart(2, "0");
 const hora = f => dos(f.getHours()) + ":" + dos(f.getMinutes());
 
+// Al tocar los días se abre la agenda recién leída; al tocar la línea del mes, el Calendario
+let ABRIR = "scriptable:///run?scriptName=Agenda%20ING";
+try { ABRIR = URLScheme.forRunningScript() || ABRIR; } catch (e) {}
+
 const ahora = new Date();
 const hoy = masDias(ahora, 0);
 const lunes = masDias(hoy, -((hoy.getDay() + 6) % 7));
@@ -125,6 +129,7 @@ function semana(w, titulo, ini, eventos, base, ancho, alto, reloj) {
   const cab = w.addStack();
   cab.size = new Size(ancho * 5 + 8, reloj ? 22 : 18);
   cab.centerAlignContent();
+  cab.url = "calshow://";
   const a = cab.addText(titulo);
   cab.addSpacer();
   if (reloj) {
@@ -167,7 +172,7 @@ function semana(w, titulo, ini, eventos, base, ancho, alto, reloj) {
 async function crear() {
   const w = new ListWidget();
   w.backgroundColor = C("#FFFFFF");
-  w.url = "calshow://";
+  w.url = ABRIR;
   w.refreshAfterDate = new Date(Math.min(Date.now() + 15 * 60000, masDias(hoy, 1).getTime() + 2000));
 
   let eventos;
@@ -197,7 +202,7 @@ async function crear() {
 // Pantalla bloqueada: las tres próximas citas con hora
 async function resumen(familia) {
   const w = new ListWidget();
-  w.url = "calshow://";
+  w.url = ABRIR;
   let citas = [];
   try {
     const cals = (await Calendar.forEvents()).filter(c => !OMITIR.includes(c.title));
