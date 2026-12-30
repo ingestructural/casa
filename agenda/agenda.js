@@ -217,7 +217,7 @@ async function resumen(familia) {
   return w;
 }
 
-const familia = config.widgetFamily || "";
+const familia = config.widgetFamily || (config.runsInAccessoryWidget ? "accessoryRectangular" : "");
 const widget = familia.startsWith("accessory") ? await resumen(familia) : await crear();
 if (config.runsInWidget) Script.setWidget(widget);
 else await widget.presentLarge();
