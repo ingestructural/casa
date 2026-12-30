@@ -142,6 +142,14 @@ function semana(w, titulo, ini, eventos, base, ancho, alto, reloj) {
     r.lineLimit = 1;
     r.minimumScaleFactor = 0.7;
     cab.addSpacer();
+  } else {
+    // Hora de la última actualización del widget
+    const act = cab.addText("act. " + hora(ahora));
+    act.font = Font.systemFont(11);
+    act.textColor = C("#6B778A");
+    act.lineLimit = 1;
+    act.minimumScaleFactor = 0.8;
+    cab.addSpacer();
   }
   const b = cab.addText(mes(ini));
   for (const t of [a, b]) {
