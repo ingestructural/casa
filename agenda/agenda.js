@@ -229,8 +229,79 @@ async function resumen(familia) {
   return w;
 }
 
+// Al tocar el widget: agenda a pantalla completa que relee el calendario cada 2 segundos
+const limpio = t => String(t).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+
+async function cuerpo() {
+  const ya = new Date();
+  const dia0 = masDias(ya, 0);
+  const lun = masDias(dia0, -((dia0.getDay() + 6) % 7));
+  const cals = (await Calendar.forEvents()).filter(c => !OMITIR.includes(c.title));
+  const eventos = (await CalendarEvent.between(lun, masDias(lun, 12), cals))
+    .filter(e => !OMITIR_EVENTOS.includes(e.title));
+  return [0, 7].map(d => {
+    const ini = masDias(lun, d);
+    const dias = DIAS.map((nombre, i) => {
+      const dia = masDias(ini, i);
+      const citas = delDia(eventos, dia)
+        .map(e => "<div class=e>" + (e.isAllDay ? "" : "<b>" + hora(e.startDate) + "</b>") + limpio(corto(e.title)) + "</div>").join("");
+      const clase = dia.getTime() === dia0.getTime() ? "d y" : "d";
+      const m = i > 0 && dia.getDate() === 1 ? " " + MESES[dia.getMonth()].slice(0, 3).toLowerCase() : "";
+      return "<div class='" + clase + "'><div class=n>" + nombre + " " + dia.getDate() + m + "</div>" + citas + "</div>";
+    }).join("");
+    return "<section class=" + (d ? "p" : "f") + "><div class=h><span>" + (d ? "Próxima semana" : "Esta semana")
+      + "</span><span>" + mes(ini) + "</span></div><div class=g>" + dias + "</div></section>";
+  }).join("");
+}
+
+const PAGINA = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#0F73BA;font:14px -apple-system,Helvetica,Arial,sans-serif;padding:14px 8px 30px}
+#t{display:flex;justify-content:center;align-items:center;gap:12px;margin-bottom:14px}
+#r{background:#2E5395;color:#fff;font-weight:800;font-size:24px;border-radius:10px;padding:4px 14px;font-variant-numeric:tabular-nums}
+#l{color:#5F6B7E;font-size:13px;font-variant-numeric:tabular-nums}
+section{margin-bottom:18px}
+.h{display:flex;justify-content:space-between;font-weight:700;font-size:16px;color:#1F3864;padding:0 4px 6px}
+.g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.d{background:#EEF2F9;border-radius:10px;overflow:hidden;min-height:33vh;padding-bottom:6px}
+.n{background:#1F3864;color:#fff;font-weight:700;font-size:13px;text-align:center;padding:7px 0;margin-bottom:6px;white-space:nowrap}
+.e{padding:0 3px 8px 5px;line-height:1.2;overflow-wrap:anywhere}
+.e b{display:block;color:#1F3864;font-size:15px}
+.y{background:#C9D6EC;color:#0B5C97}.y .n{background:#2E5395}
+.p .h{color:#5F7396}.p .d{background:#F8FAFD;color:#3F7FB0}.p .n{background:#DCE4F1;color:#465C86}.p .e b{color:#465C86}
+</style><div id=t><span id=r></span><span id=l></span></div><div id=c>CUERPO</div>
+<script>
+function dos(n){return String(n).padStart(2,"0")}
+function reloj(){var f=new Date();return dos(f.getHours())+":"+dos(f.getMinutes())+":"+dos(f.getSeconds())}
+function pinta(){document.getElementById("r").textContent=reloj()}
+function leido(h){document.getElementById("l").textContent="leído "+reloj();if(h!==null)document.getElementById("c").innerHTML=h}
+pinta();leido(null);setInterval(pinta,500);
+</script>`;
+
+async function vistaViva() {
+  let actual = await cuerpo();
+  const pantalla = new WebView();
+  await pantalla.loadHTML(PAGINA.replace("CUERPO", () => actual));
+  let ocupado = false;
+  const reloj = Timer.schedule(2000, true, async () => {
+    if (ocupado) return;
+    ocupado = true;
+    try {
+      const nuevo = await cuerpo();
+      await pantalla.evaluateJavaScript("leido(" + (nuevo === actual ? "null" : JSON.stringify(nuevo)) + ");0", false);
+      actual = nuevo;
+    } catch (e) {}
+    ocupado = false;
+  });
+  await pantalla.present(true);
+  reloj.invalidate();
+}
+
 const familia = config.widgetFamily || (config.runsInAccessoryWidget ? "accessoryRectangular" : "");
-const widget = familia.startsWith("accessory") ? await resumen(familia) : await crear();
-if (config.runsInWidget) Script.setWidget(widget);
-else await widget.presentLarge();
+if (config.runsInWidget) {
+  Script.setWidget(familia.startsWith("accessory") ? await resumen(familia) : await crear());
+} else {
+  try { await vistaViva(); } catch (e) { await (await crear()).presentLarge(); }
+}
 Script.complete();
