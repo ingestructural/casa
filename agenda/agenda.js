@@ -186,7 +186,39 @@ async function crear() {
   return w;
 }
 
-const widget = await crear();
+// Pantalla bloqueada: las tres próximas citas con hora
+async function resumen(familia) {
+  const w = new ListWidget();
+  w.url = "calshow://";
+  let citas = [];
+  try {
+    const cals = (await Calendar.forEvents()).filter(c => !OMITIR.includes(c.title));
+    const eventos = await CalendarEvent.between(hoy, masDias(hoy, 14), cals);
+    for (let i = 0; i < 14; i++) {
+      const dia = masDias(hoy, i);
+      const nombre = i === 0 ? "Hoy" : i === 1 ? "Mañ" : ["Dom", ...DIAS, "Sáb"][dia.getDay()] + " " + dia.getDate();
+      for (const e of delDia(eventos, dia)) {
+        if (!e.isAllDay && e.endDate > ahora) citas.push({ texto: nombre + " " + hora(e.startDate) + " " + corto(e.title), fin: e.endDate });
+      }
+    }
+  } catch (e) {
+    citas = [{ texto: "Sin acceso al calendario" }];
+  }
+  const cuantas = familia === "accessoryRectangular" ? 3 : 1;
+  if (!citas.length) citas = [{ texto: "Sin citas próximas" }];
+  citas.slice(0, cuantas).forEach((c, i) => {
+    const t = w.addText(c.texto);
+    t.font = i === 0 ? Font.boldSystemFont(15) : Font.systemFont(14);
+    t.lineLimit = cuantas === 1 ? 3 : 1;
+    t.minimumScaleFactor = 0.7;
+  });
+  const fin = citas[0].fin ? citas[0].fin.getTime() + 1000 : Infinity;
+  w.refreshAfterDate = new Date(Math.min(Date.now() + 15 * 60000, fin, masDias(hoy, 1).getTime() + 2000));
+  return w;
+}
+
+const familia = config.widgetFamily || "";
+const widget = familia.startsWith("accessory") ? await resumen(familia) : await crear();
 if (config.runsInWidget) Script.setWidget(widget);
 else await widget.presentLarge();
 Script.complete();
