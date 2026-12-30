@@ -9,9 +9,9 @@ const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio",
   "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 
 const C = h => new Color(h);
-const FUERTE = { titulo: "#1F3864", fondo: "#EEF2F9", franja: "#1F3864", dia: "#FFFFFF", hora: "#1F3864", texto: "#0F73BA" };
-const TENUE = { titulo: "#5F7396", fondo: "#F8FAFD", franja: "#DCE4F1", dia: "#465C86", hora: "#465C86", texto: "#3F7FB0" };
-const HOY = { titulo: "#1F3864", fondo: "#C9D6EC", franja: "#2E5395", dia: "#FFFFFF", hora: "#1F3864", texto: "#0B5C97" };
+const FUERTE = { titulo: "#1F3864", fondo: "#EEF2F9", franja: "#1F3864", dia: "#FFFFFF", hora: "#1F3864", texto: "#0F73BA", tarde: "#1A7A38" };
+const TENUE = { titulo: "#5F7396", fondo: "#F8FAFD", franja: "#DCE4F1", dia: "#465C86", hora: "#465C86", texto: "#3F7FB0", tarde: "#3F8558" };
+const HOY = { titulo: "#1F3864", fondo: "#C9D6EC", franja: "#2E5395", dia: "#FFFFFF", hora: "#1F3864", texto: "#0B5C97", tarde: "#0F652B" };
 
 const masDias = (f, n) => new Date(f.getFullYear(), f.getMonth(), f.getDate() + n);
 const dos = n => String(n).padStart(2, "0");
@@ -20,6 +20,9 @@ const hora = f => dos(f.getHours()) + ":" + dos(f.getMinutes());
 // Al tocar el widget se abre la agenda recién leída
 let ABRIR = "scriptable:///run?scriptName=Agenda%20ING";
 try { ABRIR = URLScheme.forRunningScript() || ABRIR; } catch (e) {}
+
+// Los eventos que parten a las 14:00 o después llevan el nombre en verde
+const esTarde = e => !e.isAllDay && e.startDate.getHours() >= 14;
 
 const ahora = new Date();
 const hoy = masDias(ahora, 0);
@@ -118,7 +121,7 @@ function columna(fila, dia, i, eventos, base, ancho, alto) {
   }
   for (const e of lista) {
     if (!e.isAllDay) linea(col, hora(e.startDate), Font.boldSystemFont(letra), p.hora);
-    linea(col, corto(e.title), Font.systemFont(letra), p.texto);
+    linea(col, corto(e.title), Font.systemFont(letra), esTarde(e) ? p.tarde : p.texto);
     col.addSpacer(1);
   }
   if (resto) linea(col, "+" + resto + " más", Font.semiboldSystemFont(10), p.hora);
@@ -244,7 +247,7 @@ async function cuerpo() {
     const dias = DIAS.map((nombre, i) => {
       const dia = masDias(ini, i);
       const citas = delDia(eventos, dia)
-        .map(e => "<div class=e>" + (e.isAllDay ? "" : "<b>" + hora(e.startDate) + "</b>") + limpio(corto(e.title)) + "</div>").join("");
+        .map(e => "<div class='e" + (esTarde(e) ? " t" : "") + "'>" + (e.isAllDay ? "" : "<b>" + hora(e.startDate) + "</b>") + limpio(corto(e.title)) + "</div>").join("");
       const clase = dia.getTime() === dia0.getTime() ? "d y" : "d";
       const m = i > 0 && dia.getDate() === 1 ? " " + MESES[dia.getMonth()].slice(0, 3).toLowerCase() : "";
       return "<div class='" + clase + "'><div class=n>" + nombre + " " + dia.getDate() + m + "</div>" + citas + "</div>";
@@ -269,6 +272,7 @@ section{margin-bottom:18px}
 .e{padding:0 3px 8px 5px;line-height:1.2;overflow-wrap:anywhere}
 .e b{display:block;color:#1F3864;font-size:15px}
 .y{background:#C9D6EC;color:#0B5C97}.y .n{background:#2E5395}
+.t{color:#1A7A38}.y .t{color:#0F652B}.p .t{color:#3F8558}
 .p .h{color:#5F7396}.p .d{background:#F8FAFD;color:#3F7FB0}.p .n{background:#DCE4F1;color:#465C86}.p .e b{color:#465C86}
 </style><div id=t><span id=r></span><span id=l></span></div><div id=c>CUERPO</div>
 <script>
