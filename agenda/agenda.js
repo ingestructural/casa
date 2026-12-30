@@ -123,20 +123,22 @@ function columna(fila, dia, i, eventos, base, ancho, alto) {
 
 function semana(w, titulo, ini, eventos, base, ancho, alto, reloj) {
   const cab = w.addStack();
-  cab.size = new Size(ancho * 5 + 8, 18);
+  cab.size = new Size(ancho * 5 + 8, reloj ? 22 : 18);
   cab.centerAlignContent();
   const a = cab.addText(titulo);
   cab.addSpacer();
   if (reloj) {
     // Hora en vivo: cronómetro que cuenta desde la medianoche
     const caja = cab.addStack();
-    caja.size = new Size(76, 18);
+    caja.size = new Size(86, 22);
+    caja.backgroundColor = C("#2E5395");
+    caja.cornerRadius = 7;
     caja.centerAlignContent();
     const r = caja.addDate(hoy);
     r.applyTimerStyle();
     r.centerAlignText();
-    r.font = Font.boldSystemFont(15);
-    r.textColor = C("#2E5395");
+    r.font = Font.heavySystemFont(17);
+    r.textColor = C("#FFFFFF");
     r.lineLimit = 1;
     r.minimumScaleFactor = 0.7;
     cab.addSpacer();
