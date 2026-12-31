@@ -133,6 +133,14 @@ function semana(w, titulo, ini, eventos, base, ancho, alto, reloj) {
   const cab = w.addStack();
   cab.size = new Size(ancho * 5 + 8, reloj ? 22 : 18);
   cab.centerAlignContent();
+  if (!reloj && falla) {
+    // Motivo por el que no abrió la agenda a pantalla completa
+    const f = cab.addText(falla);
+    f.font = Font.boldSystemFont(11);
+    f.textColor = C("#B00020");
+    f.lineLimit = 1;
+    f.minimumScaleFactor = 0.5;
+  } else {
   const a = cab.addText(titulo);
   cab.addSpacer();
   if (reloj) {
@@ -165,6 +173,7 @@ function semana(w, titulo, ini, eventos, base, ancho, alto, reloj) {
     t.textColor = C(base.titulo);
     t.lineLimit = 1;
     t.minimumScaleFactor = 0.8;
+  }
   }
   w.addSpacer(3);
   const fila = w.addStack();
@@ -294,9 +303,13 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)vigi
 pinta();leido(null);cabe();setInterval(vigila,400);
 </script>`;
 
+let etapa = "";
 async function vistaViva() {
-  let actual = await cuerpo();
+  etapa = "1 leer";
+  const actual = await cuerpo();
+  etapa = "2 crear";
   const pantalla = new WebView();
+  etapa = "3 cargar";
   await pantalla.loadHTML(PAGINA.replace("CUERPO", () => actual));
   // Si iOS congela una lectura al salir de la app, a los 4 segundos se descarta y parte otra
   let turno = 0, inicio = 0, leyendo = false;
@@ -315,19 +328,26 @@ async function vistaViva() {
     }
   }
   // La página también pide lectura por su cuenta al volver a la app
+  etapa = "4 enlace";
   pantalla.shouldAllowRequest = req => {
     if (String(req.url).startsWith("agenda:")) { leer(); return false; }
     return true;
   };
+  etapa = "5 reloj";
   const reloj = Timer.schedule(2000, true, leer);
+  etapa = "6 abrir";
   await pantalla.present(true);
   reloj.invalidate();
 }
 
+let falla = "";
 const familia = config.widgetFamily || (config.runsInAccessoryWidget ? "accessoryRectangular" : "");
 if (config.runsInWidget) {
   Script.setWidget(familia.startsWith("accessory") ? await resumen(familia) : await crear());
 } else {
-  try { await vistaViva(); } catch (e) { await (await crear()).presentLarge(); }
+  try { await vistaViva(); } catch (e) {
+    falla = ("Falla " + etapa + ": " + (e && e.message || e)).slice(0, 70);
+    await (await crear()).presentLarge();
+  }
 }
 Script.complete();
