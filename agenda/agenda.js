@@ -9,9 +9,9 @@ const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio",
   "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 
 const C = h => new Color(h);
-const FUERTE = { titulo: "#1F3864", fondo: "#EEF2F9", franja: "#1F3864", dia: "#FFFFFF", hora: "#1F3864", texto: "#0A5A96", tarde: "#1A7A38" };
-const TENUE = { titulo: "#5F7396", fondo: "#F8FAFD", franja: "#DCE4F1", dia: "#465C86", hora: "#465C86", texto: "#2F6A99", tarde: "#3F8558" };
-const HOY = { titulo: "#1F3864", fondo: "#C9D6EC", franja: "#2E5395", dia: "#FFFFFF", hora: "#1F3864", texto: "#084A7C", tarde: "#0F652B" };
+const FUERTE = { titulo: "#1F3864", fondo: "#EEF2F9", franja: "#1F3864", dia: "#FFFFFF", hora: "#1F3864", manana: "#1D5FBF", tarde: "#1A7A38" };
+const TENUE = { titulo: "#5F7396", fondo: "#F8FAFD", franja: "#DCE4F1", dia: "#465C86", hora: "#465C86", manana: "#3F6BAE", tarde: "#2F7A48" };
+const HOY = { titulo: "#1F3864", fondo: "#C9D6EC", franja: "#2E5395", dia: "#FFFFFF", hora: "#1F3864", manana: "#1D5FBF", tarde: "#1A7A38" };
 
 const masDias = (f, n) => new Date(f.getFullYear(), f.getMonth(), f.getDate() + n);
 const dos = n => String(n).padStart(2, "0");
@@ -21,7 +21,7 @@ const hora = f => dos(f.getHours()) + ":" + dos(f.getMinutes());
 let ABRIR = "scriptable:///run?scriptName=Agenda%20ING";
 try { ABRIR = URLScheme.forRunningScript() || ABRIR; } catch (e) {}
 
-// Los eventos que parten a las 14:00 o después llevan el nombre en verde
+// Franja del nombre: azul en la mañana, verde desde las 14:00
 const esTarde = e => !e.isAllDay && e.startDate.getHours() >= 14;
 
 const ahora = new Date();
@@ -72,8 +72,9 @@ function mes(ini) {
     : MESES[ini.getMonth()] + " – " + MESES[fin.getMonth()];
 }
 
-function linea(padre, texto, fuente, color) {
+function linea(padre, texto, fuente, color, fondo) {
   const s = padre.addStack();
+  if (fondo) { s.backgroundColor = C(fondo); s.cornerRadius = 4; }
   s.setPadding(0, 3, 0, 1);
   const t = s.addText(texto);
   t.font = fuente;
@@ -121,7 +122,7 @@ function columna(fila, dia, i, eventos, base, ancho, alto) {
   }
   for (const e of lista) {
     if (!e.isAllDay) linea(col, hora(e.startDate), Font.heavySystemFont(letra), p.hora);
-    linea(col, corto(e.title), Font.semiboldSystemFont(letra), esTarde(e) ? p.tarde : p.texto);
+    linea(col, corto(e.title), Font.semiboldSystemFont(letra), "#FFFFFF", esTarde(e) ? p.tarde : p.manana);
     col.addSpacer(1);
   }
   if (resto) linea(col, "+" + resto + " más", Font.semiboldSystemFont(10), p.hora);
@@ -247,7 +248,7 @@ async function cuerpo() {
     const dias = DIAS.map((nombre, i) => {
       const dia = masDias(ini, i);
       const citas = delDia(eventos, dia)
-        .map(e => "<div class='e" + (esTarde(e) ? " t" : "") + "'>" + (e.isAllDay ? "" : "<b>" + hora(e.startDate) + "</b>") + limpio(corto(e.title)) + "</div>").join("");
+        .map(e => "<div class='e" + (esTarde(e) ? " t" : "") + "'>" + (e.isAllDay ? "" : "<b>" + hora(e.startDate) + "</b>") + "<i>" + limpio(corto(e.title)) + "</i></div>").join("");
       const clase = dia.getTime() === dia0.getTime() ? "d y" : "d";
       const m = i > 0 && dia.getDate() === 1 ? " " + MESES[dia.getMonth()].slice(0, 3).toLowerCase() : "";
       return "<div class='" + clase + "'><div class=n>" + nombre + " " + dia.getDate() + m + "</div>" + citas + "</div>";
@@ -260,7 +261,7 @@ async function cuerpo() {
 const PAGINA = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#fff;color:#0A5A96;font:14px -apple-system,Helvetica,Arial,sans-serif;padding:14px 8px 30px}
+body{margin:0;background:#fff;color:#1F3864;font:14px -apple-system,Helvetica,Arial,sans-serif;padding:14px 8px 30px}
 #t{display:flex;justify-content:center;align-items:center;gap:12px;margin-bottom:14px}
 #r{background:#2E5395;color:#fff;font-weight:800;font-size:24px;border-radius:10px;padding:4px 14px;font-variant-numeric:tabular-nums}
 #l{color:#5F6B7E;font-size:13px;font-variant-numeric:tabular-nums}
@@ -269,18 +270,20 @@ section{margin-bottom:18px}
 .g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
 .d{background:#EEF2F9;border-radius:10px;overflow:hidden;min-height:33vh;padding-bottom:6px}
 .n{background:#1F3864;color:#fff;font-weight:700;font-size:13px;text-align:center;padding:7px 0;margin-bottom:6px;white-space:nowrap}
-.e{font-weight:600;padding:0 2px 8px 4px;line-height:1.2;overflow-wrap:anywhere}
-.e b{display:block;font-weight:800;color:#1F3864;font-size:15px}
-.y{background:#C9D6EC;color:#084A7C}.y .n{background:#2E5395}
-.t{color:#1A7A38}.y .t{color:#0F652B}.p .t{color:#3F8558}
-.p .h{color:#5F7396}.p .d{background:#F8FAFD;color:#2F6A99}.p .n{background:#DCE4F1;color:#465C86}.p .e b{color:#465C86}
+.e{font-weight:600;padding:0 1px 8px 1px;line-height:1.2;overflow-wrap:anywhere}
+.e b{display:block;font-weight:800;padding-left:3px;color:#1F3864;font-size:15px}
+.y{background:#C9D6EC}.y .n{background:#2E5395}
+.e i{display:block;font-style:normal;color:#fff;background:#1D5FBF;border-radius:5px;padding:2px 3px;margin-top:1px;white-space:nowrap;overflow:hidden}
+.t i{background:#1A7A38}.p i{background:#3F6BAE}.p .t i{background:#2F7A48}
+.p .h{color:#5F7396}.p .d{background:#F8FAFD}.p .n{background:#DCE4F1;color:#465C86}.p .e b{color:#465C86}
 </style><div id=t><span id=r></span><span id=l></span></div><div id=c>CUERPO</div>
 <script>
 function dos(n){return String(n).padStart(2,"0")}
 function reloj(){var f=new Date();return dos(f.getHours())+":"+dos(f.getMinutes())+":"+dos(f.getSeconds())}
 function pinta(){document.getElementById("r").textContent=reloj()}
-function leido(h){document.getElementById("l").textContent="leído "+reloj();if(h!==null)document.getElementById("c").innerHTML=h}
-pinta();leido(null);setInterval(pinta,500);
+function leido(h){document.getElementById("l").textContent="leído "+reloj();if(h!==null){document.getElementById("c").innerHTML=h;cabe()}}
+function cabe(){document.querySelectorAll("i").forEach(function(x){var s=14;while(x.scrollWidth>x.clientWidth&&s>10){s-=.25;x.style.fontSize=s+"px"}})}
+pinta();leido(null);cabe();setInterval(pinta,500);
 </script>`;
 
 async function vistaViva() {
