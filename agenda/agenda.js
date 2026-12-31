@@ -292,11 +292,11 @@ function dos(n){return String(n).padStart(2,"0")}
 function reloj(){var f=new Date();return dos(f.getHours())+":"+dos(f.getMinutes())+":"+dos(f.getSeconds())}
 function pinta(){document.getElementById("r").textContent=reloj()}
 var ultima=Date.now(),pedida=0,puesto=null;
-function leido(h){ultima=Date.now();document.body.className="";document.getElementById("l").textContent="leído "+reloj();if(h!==null&&h!==puesto){puesto=h;document.getElementById("c").innerHTML=h;cabe()}}
+function leido(h){ultima=Date.now();dormida=false;document.body.className="";document.getElementById("l").textContent="leído "+reloj();if(h!==null&&h!==puesto){puesto=h;document.getElementById("c").innerHTML=h;cabe()}}
 function cabe(){document.querySelectorAll("i").forEach(function(x){var s=14;x.style.fontSize="14px";while(x.scrollWidth>x.clientWidth&&s>10){s-=.25;x.style.fontSize=s+"px"}})}
 function pide(){pedida=Date.now();location.href="agenda://leer"}
-var ancho=0;
-function vigila(){pinta();if(innerWidth!==ancho){ancho=innerWidth;cabe()}var a=Date.now()-ultima;
+var ancho=0,tic=Date.now(),dormida=false;
+function vigila(){pinta();if(innerWidth!==ancho){ancho=innerWidth;cabe()}var a=Date.now()-ultima;if(Date.now()-tic>4000)dormida=true;tic=Date.now();if(!dormida)return;
 if(a>3500&&document.body.className===""){document.body.className="v";document.getElementById("l").textContent="actualizando…"}
 if(a>12000)document.getElementById("l").textContent="cierra y vuelve a tocar";
 if(a>3500&&Date.now()-pedida>1500)pide()}
@@ -335,11 +335,13 @@ async function vistaViva() {
     if (String(req.url).startsWith("agenda:")) { leer(); return false; }
     return true;
   };
-  etapa = "5 reloj";
-  const reloj = Timer.schedule(2000, true, leer);
-  etapa = "6 abrir";
-  await pantalla.present(true);
-  reloj.invalidate();
+  etapa = "5 abrir";
+  // No se espera el cierre: el programa termina con la agenda a la vista,
+  // para que Scriptable renueve el widget antes de salir y cada toque lea de nuevo
+  let error = null;
+  pantalla.present(true).catch(e => { error = e; });
+  await new Promise(ok => Timer.schedule(1200, false, ok));
+  if (error) throw error;
 }
 
 let falla = "";
