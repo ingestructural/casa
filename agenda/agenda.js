@@ -270,7 +270,7 @@ async function cuerpo() {
 const PAGINA = `<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#fff;color:#1F3864;font:14px -apple-system,Helvetica,Arial,sans-serif;padding:14px 8px 30px}
+body{margin:0;background:#fff;color:#1F3864;font:14px -apple-system,Helvetica,Arial,sans-serif;padding:122px 8px 30px}
 #t{display:flex;justify-content:center;align-items:center;gap:12px;margin-bottom:14px}
 #r{background:#2E5395;color:#fff;font-weight:800;font-size:24px;border-radius:10px;padding:4px 14px;font-variant-numeric:tabular-nums}
 #l{color:#5F6B7E;font-size:13px;font-variant-numeric:tabular-nums}
@@ -278,7 +278,7 @@ section{margin-bottom:18px}
 .v #c{opacity:.25}.v #l{color:#B00020;font-weight:700}
 .h{display:flex;justify-content:space-between;font-weight:700;font-size:16px;color:#1F3864;padding:0 4px 6px}
 .g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
-.d{background:#EEF2F9;border-radius:10px;overflow:hidden;min-height:33vh;padding-bottom:6px}
+.d{background:#EEF2F9;border-radius:10px;overflow:hidden;min-height:29vh;padding-bottom:6px}
 .n{background:#1F3864;color:#fff;font-weight:700;font-size:13px;text-align:center;padding:7px 0;margin-bottom:6px;white-space:nowrap}
 .e{font-weight:600;padding:0 1px 8px 1px;line-height:1.2;overflow-wrap:anywhere}
 .e b{display:block;font-weight:800;padding-left:3px;color:#1F3864;font-size:15px}
@@ -293,12 +293,14 @@ function reloj(){var f=new Date();return dos(f.getHours())+":"+dos(f.getMinutes(
 function pinta(){document.getElementById("r").textContent=reloj()}
 var ultima=Date.now(),pedida=0,puesto=null;
 function leido(h){ultima=Date.now();document.body.className="";document.getElementById("l").textContent="leído "+reloj();if(h!==null&&h!==puesto){puesto=h;document.getElementById("c").innerHTML=h;cabe()}}
-function cabe(){document.querySelectorAll("i").forEach(function(x){var s=14;while(x.scrollWidth>x.clientWidth&&s>10){s-=.25;x.style.fontSize=s+"px"}})}
+function cabe(){document.querySelectorAll("i").forEach(function(x){var s=14;x.style.fontSize="14px";while(x.scrollWidth>x.clientWidth&&s>10){s-=.25;x.style.fontSize=s+"px"}})}
 function pide(){pedida=Date.now();location.href="agenda://leer"}
-function vigila(){pinta();var a=Date.now()-ultima;
+var ancho=0;
+function vigila(){pinta();if(innerWidth!==ancho){ancho=innerWidth;cabe()}var a=Date.now()-ultima;
 if(a>3500&&document.body.className===""){document.body.className="v";document.getElementById("l").textContent="actualizando…"}
 if(a>12000)document.getElementById("l").textContent="cierra y vuelve a tocar";
 if(a>3500&&Date.now()-pedida>1500)pide()}
+addEventListener("resize",function(){ancho=innerWidth;cabe()});
 document.addEventListener("visibilitychange",function(){if(!document.hidden)vigila()});
 pinta();leido(null);cabe();setInterval(vigila,400);
 </script>`;
