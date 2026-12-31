@@ -266,6 +266,7 @@ body{margin:0;background:#fff;color:#1F3864;font:14px -apple-system,Helvetica,Ar
 #r{background:#2E5395;color:#fff;font-weight:800;font-size:24px;border-radius:10px;padding:4px 14px;font-variant-numeric:tabular-nums}
 #l{color:#5F6B7E;font-size:13px;font-variant-numeric:tabular-nums}
 section{margin-bottom:18px}
+.v #c{opacity:.25}.v #l{color:#B00020;font-weight:700}
 .h{display:flex;justify-content:space-between;font-weight:700;font-size:16px;color:#1F3864;padding:0 4px 6px}
 .g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
 .d{background:#EEF2F9;border-radius:10px;overflow:hidden;min-height:33vh;padding-bottom:6px}
@@ -281,26 +282,44 @@ section{margin-bottom:18px}
 function dos(n){return String(n).padStart(2,"0")}
 function reloj(){var f=new Date();return dos(f.getHours())+":"+dos(f.getMinutes())+":"+dos(f.getSeconds())}
 function pinta(){document.getElementById("r").textContent=reloj()}
-function leido(h){document.getElementById("l").textContent="leído "+reloj();if(h!==null){document.getElementById("c").innerHTML=h;cabe()}}
+var ultima=Date.now(),pedida=0,puesto=null;
+function leido(h){ultima=Date.now();document.body.className="";document.getElementById("l").textContent="leído "+reloj();if(h!==null&&h!==puesto){puesto=h;document.getElementById("c").innerHTML=h;cabe()}}
 function cabe(){document.querySelectorAll("i").forEach(function(x){var s=14;while(x.scrollWidth>x.clientWidth&&s>10){s-=.25;x.style.fontSize=s+"px"}})}
-pinta();leido(null);cabe();setInterval(pinta,500);
+function pide(){pedida=Date.now();location.href="agenda://leer"}
+function vigila(){pinta();var a=Date.now()-ultima;
+if(a>3500&&document.body.className===""){document.body.className="v";document.getElementById("l").textContent="actualizando…"}
+if(a>12000)document.getElementById("l").textContent="cierra y vuelve a tocar";
+if(a>3500&&Date.now()-pedida>1500)pide()}
+document.addEventListener("visibilitychange",function(){if(!document.hidden)vigila()});
+pinta();leido(null);cabe();setInterval(vigila,400);
 </script>`;
 
 async function vistaViva() {
   let actual = await cuerpo();
   const pantalla = new WebView();
   await pantalla.loadHTML(PAGINA.replace("CUERPO", () => actual));
-  let ocupado = false;
-  const reloj = Timer.schedule(2000, true, async () => {
-    if (ocupado) return;
-    ocupado = true;
+  // Si iOS congela una lectura al salir de la app, a los 4 segundos se descarta y parte otra
+  let turno = 0, inicio = 0, leyendo = false;
+  async function leer() {
+    if (leyendo && Date.now() - inicio < 4000) return;
+    const mio = ++turno;
+    inicio = Date.now();
+    leyendo = true;
     try {
       const nuevo = await cuerpo();
-      await pantalla.evaluateJavaScript("leido(" + (nuevo === actual ? "null" : JSON.stringify(nuevo)) + ");0", false);
-      actual = nuevo;
-    } catch (e) {}
-    ocupado = false;
-  });
+      if (mio !== turno) return;
+      pantalla.evaluateJavaScript("leido(" + JSON.stringify(nuevo) + ");0", false).catch(() => {});
+    } catch (e) {
+    } finally {
+      if (mio === turno) leyendo = false;
+    }
+  }
+  // La página también pide lectura por su cuenta al volver a la app
+  pantalla.shouldAllowRequest = req => {
+    if (String(req.url).startsWith("agenda:")) { leer(); return false; }
+    return true;
+  };
+  const reloj = Timer.schedule(2000, true, leer);
   await pantalla.present(true);
   reloj.invalidate();
 }
