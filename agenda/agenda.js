@@ -74,7 +74,7 @@ function mes(ini) {
 
 function linea(padre, texto, fuente, color) {
   const s = padre.addStack();
-  s.setPadding(0, 4, 0, 2);
+  s.setPadding(0, 3, 0, 1);
   const t = s.addText(texto);
   t.font = fuente;
   t.textColor = C(color);
@@ -120,8 +120,8 @@ function columna(fila, dia, i, eventos, base, ancho, alto) {
     }
   }
   for (const e of lista) {
-    if (!e.isAllDay) linea(col, hora(e.startDate), Font.boldSystemFont(letra), p.hora);
-    linea(col, corto(e.title), Font.systemFont(letra), esTarde(e) ? p.tarde : p.texto);
+    if (!e.isAllDay) linea(col, hora(e.startDate), Font.heavySystemFont(letra), p.hora);
+    linea(col, corto(e.title), Font.semiboldSystemFont(letra), esTarde(e) ? p.tarde : p.texto);
     col.addSpacer(1);
   }
   if (resto) linea(col, "+" + resto + " más", Font.semiboldSystemFont(10), p.hora);
@@ -269,8 +269,8 @@ section{margin-bottom:18px}
 .g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
 .d{background:#EEF2F9;border-radius:10px;overflow:hidden;min-height:33vh;padding-bottom:6px}
 .n{background:#1F3864;color:#fff;font-weight:700;font-size:13px;text-align:center;padding:7px 0;margin-bottom:6px;white-space:nowrap}
-.e{padding:0 3px 8px 5px;line-height:1.2;overflow-wrap:anywhere}
-.e b{display:block;color:#1F3864;font-size:15px}
+.e{font-weight:600;padding:0 2px 8px 4px;line-height:1.2;overflow-wrap:anywhere}
+.e b{display:block;font-weight:800;color:#1F3864;font-size:15px}
 .y{background:#C9D6EC;color:#084A7C}.y .n{background:#2E5395}
 .t{color:#1A7A38}.y .t{color:#0F652B}.p .t{color:#3F8558}
 .p .h{color:#5F7396}.p .d{background:#F8FAFD;color:#2F6A99}.p .n{background:#DCE4F1;color:#465C86}.p .e b{color:#465C86}
